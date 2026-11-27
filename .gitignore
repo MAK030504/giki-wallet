@@ -19,8 +19,6 @@ vendor/
 go.work
 
 # Environment variables
-.env
-.env.local
 .env.*.local
 
 # Secrets and certificates
@@ -45,7 +43,6 @@ schema.sql
 
 # IDE
 .idea/
-.vscode/
 *.swp
 *.swo
 *~
@@ -78,3 +75,5 @@ certs/
 # Deploy keys
 deploy_key
 deploy_key.pub
+config.bat
+node_modules
