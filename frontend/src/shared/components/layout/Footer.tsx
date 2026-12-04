@@ -1,4 +1,4 @@
-import { FooterCopyright } from './footer';
+import { FooterCopyright } from "./footer/FooterCopyright";
 
 export const Footer = () => {
 

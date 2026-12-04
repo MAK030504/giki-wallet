@@ -1,5 +1,6 @@
 export { Navbar } from './Navbar';
-export { ClientNavbar, AdminNavbar } from './navbar';
-export type { NavItem } from './navbar';
+export { ClientNavbar } from './navbar/ClientNavbar';
+export { AdminNavbar } from './navbar/AdminNavbar';
+export type { NavItem } from './navbar/AdminNavbar';
 export { Footer } from './Footer';
 

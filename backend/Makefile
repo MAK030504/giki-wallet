@@ -1,12 +1,35 @@
-.PHONY: run build test migrate-up migrate-down sqlc-generate clean docker-build docker-up docker-down docker-db docker-clean test-integration test-docker
+.PHONY: run build test migrate-up migrate-down migrate-status migrate-install sqlc-generate clean docker-build docker-up docker-down docker-db docker-clean test-integration test-docker
+
+# Load local environment variables (DB_*, etc.) from backend/.env if present.
+# Override any value on the command line, e.g. `make migrate-up DB_HOST=db`.
+ifneq (,$(wildcard .env))
+include .env
+export
+endif
+
+# Database connection defaults (used when .env does not define them)
+DB_HOST ?= localhost
+DB_PORT ?= 5432
+DB_USER ?= postgres
+DB_NAME ?= giki_wallet_db
+DB_SSL_MODE ?= disable
+
+# Migrations are Goose-format files in sql/schema (see sql/Dockerfile).
+MIGRATIONS_DIR ?= sql/schema
+GOOSE_VERSION ?= v3.26.0
+# Use an installed goose if you have it (`make migrate-install`), otherwise
+# fall back to running it through the Go toolchain.
+GOOSE ?= go run github.com/pressly/goose/v3/cmd/goose@$(GOOSE_VERSION)
+
+DB_DSN ?= postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=$(DB_SSL_MODE)
 
 # Run the server
 run:
-	go run cmd/server/main.go
+	go run cmd/main.go
 
 # Build the application
 build:
-	go build -o bin/server cmd/server/main.go
+	go build -o bin/server cmd/main.go
 
 
 # Run unit tests
@@ -36,11 +59,19 @@ sqlc-generate:
 
 # Run migrations up
 migrate-up:
-	migrate -path internal/database/migrations -database "postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=$(DB_SSLMODE)" up
+	$(GOOSE) -dir "$(MIGRATIONS_DIR)" postgres "$(DB_DSN)" up
 
-# Run migrations down
+# Roll back the most recently applied migration
 migrate-down:
-	migrate -path internal/database/migrations -database "postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=$(DB_SSLMODE)" down
+	$(GOOSE) -dir "$(MIGRATIONS_DIR)" postgres "$(DB_DSN)" down
+
+# Show migration status
+migrate-status:
+	$(GOOSE) -dir "$(MIGRATIONS_DIR)" postgres "$(DB_DSN)" status
+
+# Install the Goose CLI locally (then use `make migrate-up GOOSE=goose`)
+migrate-install:
+	go install github.com/pressly/goose/v3/cmd/goose@$(GOOSE_VERSION)
 
 # Clean generated files
 clean:
